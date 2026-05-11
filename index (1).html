@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Signaux Crypto Privés — Accès Exclusif</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --gold: #f0b429;
+      --gold-dim: #c8932a;
+      --gold-glow: rgba(240,180,41,0.18);
+      --bg: #080b10;
+      --surface: #0e1420;
+      --surface2: #141c2e;
+      --text: #e8ecf4;
+      --muted: #7a869e;
+      --danger: #ff4d6d;
+      --green: #22d172;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── GRAIN OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.5;
+    }
+
+    /* ─── ANIMATED GRID BG ─── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(240,180,41,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(240,180,41,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .radial-glow {
+      position: fixed;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(240,180,41,0.07) 0%, transparent 70%);
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── LAYOUT ─── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ─── HEADER BADGE ─── */
+    .top-badge {
+      display: flex;
+      justify-content: center;
+      padding: 36px 0 0;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(240,180,41,0.1);
+      border: 1px solid rgba(240,180,41,0.25);
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 7px 18px;
+      border-radius: 999px;
+    }
+    .badge-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { opacity:1; transform: scale(1); }
+      50% { opacity:0.5; transform: scale(0.75); }
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      text-align: center;
+      padding: 52px 0 48px;
+    }
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 30%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 22px;
+    }
+    .hero h1 span { display: block; }
+    .hero p {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.75;
+      max-width: 540px;
+      margin: 0 auto 38px;
+    }
+
+    /* ─── CTA BUTTONS ─── */
+    .cta-group {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--gold) 0%, #e09800 100%);
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      padding: 16px 32px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 32px rgba(240,180,41,0.35);
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -60%;
+      width: 50%; height: 200%;
+      background: rgba(255,255,255,0.22);
+      transform: skewX(-20deg);
+      transition: left 0.4s;
+    }
+    .btn-primary:hover::before { left: 120%; }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 48px rgba(240,180,41,0.5);
+    }
+
+    .btn-tg {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 15px 28px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .btn-tg:hover {
+      border-color: rgba(255,255,255,0.4);
+      background: rgba(255,255,255,0.05);
+      transform: translateY(-2px);
+    }
+
+    /* ─── STEPS ─── */
+    .section-label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+      line-height: 1.2;
+      margin-bottom: 40px;
+    }
+
+    .steps-section { padding: 24px 0 64px; }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 0;
+      align-items: stretch;
+      animation: fadein 0.6s ease both;
+    }
+    .step:nth-child(1) { animation-delay: 0.1s; }
+    .step:nth-child(2) { animation-delay: 0.2s; }
+    .step:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes fadein {
+      from { opacity:0; transform: translateY(16px); }
+      to { opacity:1; transform: translateY(0); }
+    }
+
+    .step-num-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .step-num {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--gold);
+      background: var(--gold-glow);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-line {
+      width: 1px;
+      flex: 1;
+      background: linear-gradient(to bottom, rgba(240,180,41,0.3), transparent);
+      margin: 8px 0;
+    }
+    .step:last-child .step-line { display: none; }
+
+    .step-content {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 22px 26px;
+      margin: 0 0 12px 16px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .step-content:hover {
+      border-color: rgba(240,180,41,0.2);
+      background: var(--surface2);
+    }
+    .step-content h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .step-content p {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+    .step-content a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+    .step-content a:hover { text-decoration: underline; }
+
+    /* ─── CRYPTO PEPITES ─── */
+    .gems-section { padding: 8px 0 64px; }
+
+    .gems-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 580px) {
+      .gems-grid { grid-template-columns: 1fr; }
+    }
+
+    .gem-card {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 3/4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+    .gem-card:hover { transform: translateY(-4px); }
+
+    .gem-blurred-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      filter: blur(8px);
+      user-select: none;
+      pointer-events: none;
+      padding: 20px;
+    }
+
+    /* Fake coin icons via CSS */
+    .gem-icon {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      color: #000;
+    }
+    .gem-icon-1 { background: linear-gradient(135deg, #f7931a, #f9d71c); }
+    .gem-icon-2 { background: linear-gradient(135deg, #2775ca, #00d4ff); }
+    .gem-icon-3 { background: linear-gradient(135deg, #e84142, #ff6b6b); }
+
+    .gem-ticker {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 22px;
+      color: #fff;
+    }
+    .gem-fake-gain {
+      font-size: 13px;
+      color: var(--green);
+    }
+    .gem-fake-bar {
+      width: 80%;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .gem-fake-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    /* Overlay lock */
+    .gem-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8,11,16,0.45);
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .lock-icon {
+      width: 52px; height: 52px;
+      background: var(--gold-glow);
+      border: 1.5px solid rgba(240,180,41,0.5);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lock-icon svg { width: 22px; height: 22px; fill: var(--gold); }
+    .gem-overlay-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+    }
+    .gem-num {
+      position: absolute;
+      top: 12px; left: 14px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.25);
+      letter-spacing: 0.08em;
+    }
+
+    /* ─── PROOF BOX ─── */
+    .proof-section { padding: 0 0 64px; }
+    .proof-box {
+      background: var(--surface);
+      border: 1px solid rgba(240,180,41,0.2);
+      border-radius: 12px;
+      padding: 28px 32px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    .proof-icon {
+      font-size: 30px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .proof-box h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .proof-box p {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+    .proof-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .proof-tag {
+      background: rgba(240,180,41,0.1);
+      border: 1px solid rgba(240,180,41,0.2);
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 4px;
+    }
+
+    /* ─── FINAL CTA ─── */
+    .final-cta {
+      background: var(--surface2);
+      border: 1px solid rgba(240,180,41,0.15);
+      border-radius: 16px;
+      padding: 52px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .final-cta::before {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: 50%;
+      transform: translateX(-50%);
+      width: 400px; height: 200px;
+      background: radial-gradient(circle, rgba(240,180,41,0.1), transparent 70%);
+      pointer-events: none;
+    }
+    .final-cta h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      line-height: 1.15;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #fff 30%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .final-cta p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 36px;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      text-align: center;
+      padding: 40px 24px 24px;
+      color: rgba(255,255,255,0.18);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── DISCLAIMER PILL ─── */
+    .disclaimer {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px;
+      padding: 14px 20px;
+      color: rgba(255,255,255,0.28);
+      font-size: 11px;
+      line-height: 1.6;
+      margin-top: 48px;
+      text-align: center;
+    }
+
+    /* ─── TICKER TAPE ─── */
+    .ticker-wrap {
+      overflow: hidden;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.02);
+      padding: 10px 0;
+      margin-bottom: 48px;
+    }
+    .ticker {
+      display: flex;
+      gap: 0;
+      white-space: nowrap;
+      animation: ticker 28s linear infinite;
+    }
+    @keyframes ticker {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 36px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ticker-item .up { color: var(--green); }
+    .ticker-item .down { color: var(--danger); }
+    .ticker-sep { color: rgba(255,255,255,0.1); }
+
+    @media (max-width: 520px) {
+      .proof-box { flex-direction: column; gap: 12px; }
+      .final-cta { padding: 36px 20px; }
+      .gems-grid { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="radial-glow"></div>
+
+<div class="top-badge">
+  <span class="badge">
+    <span class="badge-dot"></span>
+    Canal privé · Accès limité
+  </span>
+</div>
+
+<div class="wrapper">
+
+  <!-- ─── HERO ─── -->
+  <div class="hero">
+    <h1>
+      <span>Accède à mes signaux</span>
+      <span>crypto en temps réel</span>
+    </h1>
+    <p>
+      Rejoins le canal privé et reçois mes alertes de trading directement sur Telegram — plus <strong style="color:#fff">3 crypto-pépites exclusives</strong> que je partage uniquement à mes membres.
+    </p>
+    <div class="cta-group">
+      <a href="TON_LIEN_STARTRADER_ICI" class="btn-primary" target="_blank" rel="noopener">
+        <!-- Star icon -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Ouvrir mon compte StarTrader
+      </a>
+      <a href="https://t.me/TON_USERNAME_TELEGRAM" class="btn-tg" target="_blank" rel="noopener">
+        <!-- Telegram icon -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 1 0 24 12 12 12 0 0 0 11.944 0Zm5.992 8.17-2.07 9.75c-.155.7-.56.87-1.13.54l-3.12-2.3-1.5 1.44c-.168.166-.308.307-.626.307l.22-3.17 5.77-5.21c.25-.222-.054-.346-.39-.123l-7.13 4.49-3.07-.96c-.67-.207-.683-.67.14-.99l11.98-4.62c.558-.203 1.048.12.87.85Z"/></svg>
+        Me contacter sur Telegram
+      </a>
+    </div>
+  </div>
+
+  <!-- ─── TICKER ─── -->
+  <div class="ticker-wrap">
+    <div class="ticker">
+      <span class="ticker-item">BTC <span class="up">+3.42%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">ETH <span class="up">+5.17%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">SOL <span class="up">+8.91%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">BNB <span class="down">-1.03%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">AVAX <span class="up">+6.28%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">LINK <span class="up">+4.55%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">DOT <span class="down">-0.77%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">ARB <span class="up">+11.4%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <!-- Duplicate for seamless loop -->
+      <span class="ticker-item">BTC <span class="up">+3.42%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">ETH <span class="up">+5.17%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">SOL <span class="up">+8.91%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">BNB <span class="down">-1.03%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">AVAX <span class="up">+6.28%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">LINK <span class="up">+4.55%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">DOT <span class="down">-0.77%</span></span>
+      <span class="ticker-item ticker-sep">·</span>
+      <span class="ticker-item">ARB <span class="up">+11.4%</span></span>
+    </div>
+  </div>
+
+  <!-- ─── ÉTAPES ─── -->
+  <div class="steps-section">
+    <div class="section-label">Comment ça marche</div>
+    <h2 class="section-title">3 étapes, accès immédiat</h2>
+
+    <div class="steps-grid">
+
+      <div class="step">
+        <div class="step-num-col">
+          <div class="step-num">1</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-content">
+          <h3>Crée ton compte StarTrader</h3>
+          <p>Utilise <a href="TON_LIEN_STARTRADER_ICI" target="_blank" rel="noopener">mon lien d'inscription exclusif</a> pour ouvrir ton compte sur StarTrader. C'est gratuit et rapide — moins de 3 minutes.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num-col">
+          <div class="step-num">2</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-content">
+          <h3>Envoie-moi la preuve d'ouverture</h3>
+          <p>Une fois inscrit, contacte-moi sur Telegram avec une capture d'écran ou confirmation de ton compte (email, dashboard…). Ça me permet de valider ton accès.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num-col">
+          <div class="step-num">3</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-content">
+          <h3>Accès canal privé + 3 pépites offertes</h3>
+          <p>Je t'ajoute immédiatement dans mon canal de signaux crypto en temps réel. Tu reçois aussi en privé mes <strong style="color:var(--gold)">3 crypto-pépites du moment</strong>, réservées aux membres.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── PREUVE ─── -->
+  <div class="proof-section">
+    <div class="proof-box">
+      <div class="proof-icon">📋</div>
+      <div>
+        <h3>Quels justificatifs acceptés ?</h3>
+        <p>Pas besoin de document officiel. Une simple capture d'écran suffit pour valider ton inscription. Exemples acceptés :</p>
+        <div class="proof-tags">
+          <span class="proof-tag">Email de confirmation</span>
+          <span class="proof-tag">Capture dashboard</span>
+          <span class="proof-tag">ID de compte</span>
+          <span class="proof-tag">Écran d'accueil</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CRYPTO PÉPITES ─── -->
+  <div class="gems-section">
+    <div class="section-label">Réservé aux membres</div>
+    <h2 class="section-title">Mes 3 crypto-pépites du moment</h2>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:32px;line-height:1.7;">
+      Ces altcoins sont partagés uniquement en privé. Rejoins le canal pour débloquer les noms, les analyses et les niveaux d'entrée.
+    </p>
+
+    <div class="gems-grid">
+
+      <!-- Pépite 1 -->
+      <div class="gem-card">
+        <div class="gem-blurred-content">
+          <div class="gem-icon gem-icon-1">★</div>
+          <div class="gem-ticker">XYZ</div>
+          <div class="gem-fake-gain">+127% potentiel</div>
+          <div class="gem-fake-bar"><div class="gem-fake-bar-fill" style="width:78%"></div></div>
+        </div>
+        <div class="gem-overlay">
+          <div class="lock-icon">
+            <svg viewBox="0 0 24 24"><path d="M17 11V7A5 5 0 0 0 7 7v4M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/></svg>
+          </div>
+          <div class="gem-overlay-text">Accès membres</div>
+        </div>
+        <div class="gem-num">PÉPITE #1</div>
+      </div>
+
+      <!-- Pépite 2 -->
+      <div class="gem-card">
+        <div class="gem-blurred-content">
+          <div class="gem-icon gem-icon-2">◆</div>
+          <div class="gem-ticker">ABC</div>
+          <div class="gem-fake-gain">+84% potentiel</div>
+          <div class="gem-fake-bar"><div class="gem-fake-bar-fill" style="width:61%"></div></div>
+        </div>
+        <div class="gem-overlay">
+          <div class="lock-icon">
+            <svg viewBox="0 0 24 24"><path d="M17 11V7A5 5 0 0 0 7 7v4M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/></svg>
+          </div>
+          <div class="gem-overlay-text">Accès membres</div>
+        </div>
+        <div class="gem-num">PÉPITE #2</div>
+      </div>
+
+      <!-- Pépite 3 -->
+      <div class="gem-card">
+        <div class="gem-blurred-content">
+          <div class="gem-icon gem-icon-3">▲</div>
+          <div class="gem-ticker">DEF</div>
+          <div class="gem-fake-gain">+210% potentiel</div>
+          <div class="gem-fake-bar"><div class="gem-fake-bar-fill" style="width:89%"></div></div>
+        </div>
+        <div class="gem-overlay">
+          <div class="lock-icon">
+            <svg viewBox="0 0 24 24"><path d="M17 11V7A5 5 0 0 0 7 7v4M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/></svg>
+          </div>
+          <div class="gem-overlay-text">Accès membres</div>
+        </div>
+        <div class="gem-num">PÉPITE #3</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── FINAL CTA ─── -->
+  <div class="final-cta">
+    <h2>Prêt à rejoindre le canal ?</h2>
+    <p>Inscris-toi avec mon lien, envoie ta preuve sur Telegram, c'est tout.</p>
+    <div class="cta-group">
+      <a href="TON_LIEN_STARTRADER_ICI" class="btn-primary" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Créer mon compte StarTrader
+      </a>
+      <a href="https://t.me/TON_USERNAME_TELEGRAM" class="btn-tg" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 1 0 24 12 12 12 0 0 0 11.944 0Zm5.992 8.17-2.07 9.75c-.155.7-.56.87-1.13.54l-3.12-2.3-1.5 1.44c-.168.166-.308.307-.626.307l.22-3.17 5.77-5.21c.25-.222-.054-.346-.39-.123l-7.13 4.49-3.07-.96c-.67-.207-.683-.67.14-.99l11.98-4.62c.558-.203 1.048.12.87.85Z"/></svg>
+        Envoyer ma preuve sur Telegram
+      </a>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ Le trading de crypto-actifs comporte des risques de perte en capital. Les signaux partagés ne constituent pas un conseil financier. Investissez uniquement ce que vous êtes prêt à perdre.
+  </div>
+
+</div>
+
+<footer>
+  © 2025 · Canal Signaux Privé · Tous droits réservés
+</footer>
+
+</body>
+</html>
